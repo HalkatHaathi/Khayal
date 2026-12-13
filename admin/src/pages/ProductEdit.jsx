@@ -8,12 +8,13 @@ const BLANK = { name: '', slug: '', type: '', kind: 'tee', craft: '', descriptio
 const STORE = import.meta.env.VITE_STORE_URL || 'http://localhost:5173';
 
 async function load(id) {
-  const [cols, links, types] = await Promise.all([
+  const [cols, links, types, cats] = await Promise.all([
     supabase.from('collections').select('slug,title,type_filter,on_sale,all_products,sort').order('sort').then(ok),
     supabase.from('collection_products').select('collection_slug,product_id,position').then(ok),
     supabase.from('products').select('type').then(ok),
+    supabase.from('categories').select('name').then((r) => r.data || []), // table exists after migration 0021
   ]);
-  const base = { cols: cols.filter((c) => !c.type_filter && !c.on_sale && !c.all_products), links, types: [...new Set(types.map((t) => t.type))].sort() };
+  const base = { cols: cols.filter((c) => !c.type_filter && !c.on_sale && !c.all_products), links, types: [...new Set([...cats.map((c) => c.name), ...types.map((t) => t.type)])].sort() };
   if (id === 'new') return { ...base, product: null };
   const { data, error } = await supabase.from('products').select('*, product_sizes(size,stock), product_images(id,url,alt,position)').eq('id', id).maybeSingle();
   if (error) throw error;
@@ -57,6 +58,7 @@ function Editor({ data, isNew }) {
   const [images, setImages] = useState(initial.images);
   const [inCols, setInCols] = useState(initial.inCols);
   const [slugTouched, setSlugTouched] = useState(!isNew);
+  const [newCat, setNewCat] = useState(false);
   const [errs, setErrs] = useState({});
   const [busy, setBusy] = useState(false);
   const [up, setUp] = useState(0);
@@ -125,6 +127,8 @@ function Editor({ data, isNew }) {
         row.sort = (top[0]?.sort ?? 0) + 1; // storefront shows the highest sort first
       }
       ok(await supabase.from('products').upsert(row));
+      const slug = row.type.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      if (slug && !data.types.includes(row.type)) await supabase.from('categories').upsert({ slug, name: row.type }, { onConflict: 'slug', ignoreDuplicates: true }); // a new category is created with the product; before migration 0021 this is skipped
 
       // stock: write only sizes the admin touched, so a sale that landed while this page was open is not overwritten
       const was = new Map(initial.sizes.map((s) => [s.size, s.stock]));
@@ -275,7 +279,15 @@ function Editor({ data, isNew }) {
 
           <section className="grp">
             <h2>Organisation</h2>
-            <label className="lbl">Category<input list="types" value={f.type} onChange={set('type')} className={errs.type ? 'bad' : ''} /><datalist id="types">{data.types.map((t) => <option key={t} value={t} />)}</datalist>{errs.type ? fe('type') : <small>Collections can list every product of a category.</small>}</label>
+            <label className="lbl">Category
+              <select value={newCat || !f.type ? (newCat ? '__new' : '') : f.type} className={errs.type ? 'bad' : ''} onChange={(e) => { if (e.target.value === '__new') { setNewCat(true); setF((x) => ({ ...x, type: '' })); } else { setNewCat(false); setF((x) => ({ ...x, type: e.target.value })); } }}>
+                <option value="">Choose…</option>
+                {[...new Set([...data.types, f.type].filter(Boolean))].sort().map((t) => <option key={t}>{t}</option>)}
+                <option value="__new">+ New category…</option>
+              </select>
+              {newCat && <input autoFocus placeholder="e.g. Dupattas" value={f.type} onChange={set('type')} className={errs.type ? 'bad' : ''} />}
+              {errs.type ? fe('type') : <small>{newCat ? 'Saved as a new category when you save this product.' : 'Pick one, or add a new one. /collections/<category> lists its products.'}</small>}
+            </label>
             <label className="lbl">Fit<input value={f.fit} onChange={set('fit')} /></label>
             <fieldset className="lbl"><legend>Hand-picked collections</legend>
               {data.cols.length === 0 && <small>No hand-picked collections yet.</small>}
