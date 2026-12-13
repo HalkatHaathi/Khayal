@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Panel } from './Drawers';
 import { Close, Minus, Plus } from './Icons';
-import { PRICE_MAX, SIZES } from '../catalog';
+import { BUST, PRICE_MAX, SIZES } from '../catalog';
 
 const AVAIL = [['in', 'In stock'], ['out', 'Out of stock']];
 
@@ -42,6 +42,9 @@ export default function FilterDrawer({ open, onClose, f, toggle, setPrice, reset
         )}
         <Group title="Size" count={f.size.length}>
           {SIZES.map((s) => <Check key={s} label={s} checked={f.size.includes(s)} onChange={() => toggle('size', s)} />)}
+        </Group>
+        <Group title="Size (bust, inches)" count={f.size.filter((s) => BUST.includes(s)).length}>
+          {BUST.map((s) => <Check key={s} label={s} checked={f.size.includes(s)} onChange={() => toggle('size', s)} />)}
         </Group>
         <Group title="Availability" count={f.avail.length}>
           {AVAIL.map(([v, l]) => <Check key={v} label={l} checked={f.avail.includes(v)} onChange={() => toggle('avail', v)} />)}

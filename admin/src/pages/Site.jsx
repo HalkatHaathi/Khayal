@@ -3,6 +3,7 @@ import { DEFAULTS } from '../content';
 import { Failed, PageHead, Switch, useAsync, useToast } from '../lib/ui';
 import { LinkField, TextField, loadContent, okLink, saveContent } from '../lib/fields';
 import { Bar } from './HomeEditor';
+import { accentVars } from '../lib/accent';
 import HoldingSettings from './HoldingSettings';
 
 const STORE = import.meta.env.VITE_STORE_URL || 'https://khyal.store';
@@ -35,7 +36,8 @@ function Form({ s }) {
     if (f.announcement.on && !f.announcement.text.trim()) return toast('Write the announcement text, or switch it off.', 'err');
     if (![f.announcement.link, ...Object.values(f.social)].every(okLink)) return toast('One of the links is not valid. Look for the red field.', 'err');
     if (f.whatsapp && !/^\d{8,15}$/.test(f.whatsapp.replace(/\D/g, ''))) return toast('WhatsApp number: country code then number, digits only.', 'err');
-    if (f.email && !/^\S+@\S+\.\S+$/.test(f.email)) return toast('That email address does not look right.', 'err');
+    if (f.accent && !/^#[0-9a-f]{6}$/i.test(f.accent)) return toast('Pick the colour again.', 'err');
+    if (f.email &&!/^\S+@\S+\.\S+$/.test(f.email)) return toast('That email address does not look right.', 'err');
     setBusy(true);
     try { await saveContent('site', { ...f, whatsapp: f.whatsapp.replace(/\D/g, '') }); toast('Site settings saved'); setTimeout(() => window.location.reload(), 500); } catch (e) { toast(e.message, 'err'); setBusy(false); }
   };
@@ -51,6 +53,15 @@ function Form({ s }) {
           <div className="line line--gap"><span>{f.announcement.on ? 'Showing on the store' : 'Hidden'}</span><Switch on={f.announcement.on} onChange={(v) => ann('on', v)} label="Show the announcement bar" /></div>
           <TextField label="Message" value={f.announcement.text} onChange={(v) => ann('text', v)} max={140} placeholder="Free shipping on orders above Rs. 15,000" />
           <LinkField label="Links to (optional)" value={f.announcement.link} onChange={(v) => ann('link', v)} links={['/collections/sale', '/collections/new-arrivals']} />
+        </section>
+        <section className="grp">
+          <h2>Colours</h2>
+          <p className="hint">The secondary colour replaces the black of buttons, the announcement bar and the back-to-top button. Text stays dark. Light colours get dark button text automatically.</p>
+          <div className="two">
+            <label className="lbl">Secondary colour<input type="color" value={/^#[0-9a-f]{6}$/i.test(f.accent) ? f.accent : '#1a1a1a'} onChange={(e) => setF((x) => ({ ...x, accent: e.target.value }))} /></label>
+            <div className="lbl"><span>Preview</span><span style={{ display: 'block', marginTop: 7, padding: '12px 14px', background: /^#[0-9a-f]{6}$/i.test(f.accent) ? f.accent : '#1a1a1a', color: accentVars(f.accent)['--btn-fg'] || '#fff', fontSize: 11, fontWeight: 600, letterSpacing: '.04em', textTransform: 'uppercase', textAlign: 'center' }}>Add to cart</span></div>
+          </div>
+          {f.accent && <button type="button" className="btn btn--line btn--sm" onClick={() => setF((x) => ({ ...x, accent: '' }))}>Back to the original black</button>}
         </section>
         <section className="grp">
           <h2>Contact</h2>

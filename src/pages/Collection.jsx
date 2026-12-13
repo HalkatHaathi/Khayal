@@ -43,7 +43,7 @@ function Sort({ value, onPick }) {
 
 export default function Collection() {
   const { handle } = useParams();
-  const { collections } = useCatalog();
+  const { collections, looks } = useCatalog();
   const [sp, setSp] = useSearchParams();
   const [open, setOpen] = useState(false);
   const col = collections[handle] || { title: handle.replace(/-/g, ' '), items: [] };
@@ -82,6 +82,8 @@ export default function Collection() {
         <Arch />
         <Sort value={f.sort} onPick={setSort} />
       </div>
+
+      {looks.some((l) => l.collection === handle) && <p className="col__look"><Link to={`/lookbook/${handle}`} className="link">Shop the lookbook</Link></p>}
 
       {shown.length ? (
         <>

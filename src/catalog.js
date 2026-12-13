@@ -1,9 +1,8 @@
 import { aw26, viraam, bestSellers, popular, kurtas, pants } from './data';
 
-export const SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
-export const WAIST = ['28', '30', '32', '34', '36'];
+import { SIZES, BUST, WAIST, bySize } from './lib/sizes';
+export { SIZES, BUST, WAIST, bySize };
 export const PRICE_MAX = 90000;
-const SIZE_ORDER = [...SIZES, ...WAIST];
 
 /**
  * Product shape used everywhere in the UI:
@@ -17,13 +16,13 @@ export function fromRows(products, links) {
   links.filter((l) => l.collection_slug === 'best-sellers').forEach((l) => rank.set(l.product_id, l.position));
   return [...products].sort((a, b) => b.sort - a.sort).map((r, i) => {
     const stock = Object.fromEntries(r.product_sizes.map((s) => [s.size, s.stock]));
-    const sizes = Object.keys(stock).filter((s) => stock[s] > 0).sort((a, b) => SIZE_ORDER.indexOf(a) - SIZE_ORDER.indexOf(b));
+    const sizes = Object.keys(stock).filter((s) => stock[s] > 0).sort(bySize);
     const gallery = [...r.product_images].sort((a, b) => a.position - b.position).map((x) => x.url);
     return {
       id: r.id, slug: r.slug, name: r.name, craft: r.craft, desc: r.description, price: r.price, was: r.compare_at ?? undefined,
       from: r.price_from, tone: r.tone, alt: r.alt_tone, kind: r.kind, type: r.type, fit: r.fit, pantsAddon: r.pants_addon,
       sizes, stock, inStock: sizes.length > 0, left: Math.max(0, ...Object.values(stock)), date: products.length - i,
-      bestRank: rank.has(r.id) ? rank.get(r.id) : 99, img: gallery[0], imgAlt: gallery[1], gallery, layout: r.gallery_layout || 'feature', showStock: r.show_stock !== false,
+      bestRank: rank.has(r.id) ? rank.get(r.id) : 99, img: gallery[0], imgAlt: gallery[1], gallery, layout: r.gallery_layout || 'feature', showStock: r.show_stock !== false, pick: r.picked_note || '', status: r.status || '', dropId: r.drop_id || null,
     };
   });
 }
@@ -44,6 +43,16 @@ export function buildCollections(catalog, defs, links) {
   return out;
 }
 
+/** look rows (+ look_products) -> looks the UI can show. Hidden looks and products that are not in the catalogue drop out; a look with no products left is kept (it is still a photo). */
+export function buildLooks(rows, catalog, collectionSlugs) {
+  return [...rows].filter((r) => r.is_active).sort((a, b) => a.sort - b.sort).map((r) => ({
+    id: r.id, title: r.title, caption: r.caption, img: r.image_url, size: r.size, onProduct: r.show_on_product, percent: r.bundle_percent || 0,
+    collection: collectionSlugs.includes(r.collection_slug) ? r.collection_slug : null,
+    items: [...(r.look_products || [])].sort((a, b) => a.position - b.position)
+      .map((i) => ({ product: catalog.find((p) => p.id === i.product_id), x: i.x, y: i.y })).filter((i) => i.product),
+  }));
+}
+
 // ---------- bundled sample data: used only when Supabase env vars are missing ----------
 const TYPE = {
   'ember-contour-hoodie': 'Sweatshirts & Hoodies', 'trompe-sweatshirt': 'Sweatshirts & Hoodies',
@@ -59,10 +68,11 @@ export const catalog = [...aw26, ...viraam, ...bestSellers, ...popular, ...kurta
   .filter((x) => !seen.has(x.slug) && seen.add(x.slug))
   .map((x, i) => {
     const h = hash(x.slug); const type = typeOf(x);
-    const list = type === 'Pants' ? WAIST : SIZES.filter((_, k) => (h + k) % 7 !== 0);
+    const list = type === 'Pants' ? WAIST : SIZES.slice(0, 5).filter((_, k) => (h + k) % 7 !== 0);
     const inStock = h % 5 !== 0; const left = inStock ? (h % 9) + 1 : 0;
     return {
       ...x, id: x.slug, desc: '', pantsAddon: type === 'Kurtas' ? 4500 : null, type, fit: 'Men', date: i,
+      status: ['', 'new', 'selling-fast', 'last-few', 'limited'][h % 5], // demo tags for the sample catalogue only
       sizes: inStock ? list : [], stock: Object.fromEntries(list.map((s) => [s, left])), inStock, left,
       bestRank: bestSellers.findIndex((b) => b.slug === x.slug) < 0 ? 99 : bestSellers.findIndex((b) => b.slug === x.slug), gallery: [],
     };

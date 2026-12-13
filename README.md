@@ -40,6 +40,10 @@ Run in this order in the Supabase SQL Editor (each file is safe to re-run), then
 | `supabase/migrations/0012_show_stock.sql` | Per-product switch: show the "Only 3 left" count on the storefront or hide it |
 | `supabase/migrations/0013_emails.sql` | Lets the admin save email templates (`site_content` key `emails`) |
 | `supabase/migrations/0014_affiliates.sql` | Affiliate programme, return window setting, `delivered_at`; replaces `quote_cart` and `create_order` (run it once, in the SQL Editor) |
+| `supabase/migrations/0017_picked_note.sql` | Per-product "Why we picked it" note |
+| `supabase/migrations/0018_status.sql` | Per-product status tag |
+| `supabase/migrations/0019_cart_rewards.sql` | Cart progress levels, whole-look discount, gifts on orders; replaces `quote_cart` |
+| `supabase/migrations/0020_drops.sql` | Early access for drops; replaces `quote_cart` and `create_order`, and hides unreleased products |
 | `supabase/migrations/0005_hardening.sql` | Size limits on user-written columns, locks the trigger function |
 | `supabase/seed.sql` | **Sample** catalogue, coupon `KHAYAL10`. Replaces the whole catalogue. Regenerate with `node scripts/gen-seed.mjs` |
 
@@ -105,6 +109,10 @@ The sign-up form on the home page calls the `subscribe` Edge Function (`supabase
 3. Supabase → Edge Functions → Secrets: `RESEND_API_KEY`, `RESEND_FROM` (for example `KHYAL <hello@khyal.store>`), optionally `RESEND_REPLY_TO` (the inbox customers' replies should reach, e.g. your Gmail until Google Workspace exists), `RESEND_AUDIENCE_ID` and `SITE_URL`. Resend cannot send *from* a Gmail address: the From must be on a domain you own and verified in Resend.
 4. Supabase → Edge Functions → deploy a function named **subscribe** with the code from `supabase/functions/subscribe/index.ts` and **Verify JWT off**.
 5. The same Resend key can also send Supabase's sign-up and password emails: Supabase → Project Settings → Authentication → SMTP → host `smtp.resend.com`, port `465`, user `resend`, password = the API key, sender = your verified address.
+
+## Early access for drops
+
+Admin → Drops: title, teaser, cover, the time early access opens (everyone else follows 24 hours later) and the products. The teaser page is `/drops/<url-name>`. Visitors join the early-access list (email + WhatsApp number, with consent) or the email-only waitlist. Each person gets a personal code, good for 2 orders. **Send them yourself**: the WhatsApp button opens a ready-written chat, and **Email codes** uses the `drop-codes` function (deploy `supabase/functions/drop-codes/index.ts` with **Verify JWT off**; it uses the Resend secrets below and checks for an admin itself). Tests: `node --test supabase/functions/drop-codes/drop-codes.test.mjs`. While the holding page is on, drop pages stay open and a valid code opens the store to its holder. Signed-in admins always see unreleased products.
 
 ## Affiliates
 

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import Media from './Media';
 import { Plus } from './Icons';
+import StatusTag from './StatusTag';
 import { inr } from '../data';
 
 export default function ProductCard({ product: p, compact = false }) {
@@ -11,6 +12,7 @@ export default function ProductCard({ product: p, compact = false }) {
         <div className="card__img">
           <Media src={p.img} tone={p.tone} kind={p.kind} alt={p.name} />
           <Media src={p.imgAlt} tone={p.alt} kind={p.kind} alt="" className="card__alt" />
+          <StatusTag p={p} className="status--card" />
           {!compact && <span className="card__add" aria-hidden="true"><Plus size={18} /></span>}
         </div>
         <div className="card__meta">

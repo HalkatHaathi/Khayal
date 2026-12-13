@@ -40,6 +40,7 @@ export const DEFAULTS = {
   },
   site: {
     announcement: { on: false, text: '', link: '' },
+    accent: '', // secondary colour replacing the black of buttons and dark bars; empty = the original black
     whatsapp: '910000000000', // shortcut: placeholder, set the real number in the admin
     email: 'hello@khyal.store',
     social: { instagram: 'https://instagram.com', facebook: 'https://facebook.com', x: 'https://x.com' },

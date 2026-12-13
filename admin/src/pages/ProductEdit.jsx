@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
-import { Failed, Icon, PageHead, SIZES, Switch, Thumb, WAIST, bySize, ok, slugify, useAsync, useToast } from '../lib/ui';
+import { Failed, Icon, PageHead, BUST, SIZES, Switch, Thumb, WAIST, bySize, ok, slugify, useAsync, useToast } from '../lib/ui';
 
 const BUCKET = 'product-images';
-const BLANK = { name: '', slug: '', type: '', kind: 'tee', craft: '', description: '', price: '', compare_at: '', price_from: false, pants_addon: '', fit: 'Men', tone: '#cfc8bd', alt_tone: '#b9b2a6', is_active: false, gallery_layout: 'feature', show_stock: true };
+const BLANK = { name: '', slug: '', type: '', kind: 'tee', craft: '', description: '', price: '', compare_at: '', price_from: false, pants_addon: '', fit: 'Men', tone: '#cfc8bd', alt_tone: '#b9b2a6', is_active: false, gallery_layout: 'feature', show_stock: true, picked_note: '', status: '' };
 const STORE = import.meta.env.VITE_STORE_URL || 'http://localhost:5173';
 
 async function load(id) {
@@ -118,6 +118,8 @@ function Editor({ data, isNew }) {
       };
       if (f.gallery_layout !== 'feature' || (p && 'gallery_layout' in p)) row.gallery_layout = f.gallery_layout; // the column exists after migration 0011
       if (!f.show_stock || (p && 'show_stock' in p)) row.show_stock = f.show_stock; // the column exists after migration 0012
+      if (f.status || (p && 'status' in p)) row.status = f.status; // the column exists after migration 0018
+      if (f.picked_note.trim() || (p && 'picked_note' in p)) row.picked_note = f.picked_note.trim(); // the column exists after migration 0017
       if (isNew) {
         const top = await supabase.from('products').select('sort').order('sort', { ascending: false }).limit(1).then(ok);
         row.sort = (top[0]?.sort ?? 0) + 1; // storefront shows the highest sort first
@@ -147,7 +149,7 @@ function Editor({ data, isNew }) {
       toast(isNew ? 'Product created' : 'Changes saved');
       if (isNew) nav(`/products/${pid}`, { replace: true }); else window.location.reload(); // reload re-reads everything so the saved state is what the database holds
     } catch (e) {
-      toast(e.code === '23505' ? 'Another product already uses that URL name.' : /gallery_layout/.test(e.message || '') ? 'Photo layouts need a database update: run supabase/migrations/0011_gallery_layout.sql, then save again.' : /show_stock/.test(e.message || '') ? 'The stock-count switch needs a database update: run supabase/migrations/0012_show_stock.sql, then save again.' : e.message || 'Could not save.', 'err');
+      toast(e.code === '23505' ? 'Another product already uses that URL name.' : /gallery_layout/.test(e.message || '') ? 'Photo layouts need a database update: run supabase/migrations/0011_gallery_layout.sql, then save again.' : /status/.test(e.message || '') ? 'The status tag needs a database update: run supabase/migrations/0018_status.sql, then save again.' : /picked_note/.test(e.message || '') ? 'The "Why we picked it" note needs a database update: run supabase/migrations/0017_picked_note.sql, then save again.' : /show_stock/.test(e.message || '') ? 'The stock-count switch needs a database update: run supabase/migrations/0012_show_stock.sql, then save again.' : e.message || 'Could not save.', 'err');
       setBusy(false);
     }
   };
@@ -181,6 +183,7 @@ function Editor({ data, isNew }) {
             <label className="lbl">Name<input value={f.name} onChange={setName} className={errs.name ? 'bad' : ''} />{fe('name')}</label>
             <label className="lbl">Craft note<input value={f.craft} onChange={set('craft')} placeholder="Hand embroidery +2" /><small>Shown under the name on product cards.</small></label>
             <label className="lbl">Description<textarea rows={5} value={f.description} onChange={set('description')} /></label>
+            <label className="lbl">Why we picked it (optional)<textarea rows={3} maxLength={500} value={f.picked_note} onChange={set('picked_note')} /><small>A line or two in your own voice: the fabric, the fit, who it suits. Shown on the product page. Empty hides it.</small></label>
           </section>
 
           <section className="grp">
@@ -245,7 +248,8 @@ function Editor({ data, isNew }) {
             </ul>
             {fe('sizes')}
             <div className="addsize">
-              <button type="button" className="btn btn--line btn--sm" onClick={() => addSizes(SIZES)}>Add S to XXL</button>
+              <button type="button" className="btn btn--line btn--sm" onClick={() => addSizes(SIZES)}>Add S to 6XL</button>
+              <button type="button" className="btn btn--line btn--sm" onClick={() => addSizes(BUST)}>Add 36 to 56 (bust)</button>
               <button type="button" className="btn btn--line btn--sm" onClick={() => addSizes(WAIST)}>Add waist 28 to 36</button>
               <input aria-label="Custom size" placeholder="Custom size" value={newSize} onChange={(e) => setNewSize(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCustom(); } }} />
               <button type="button" className="btn btn--line btn--sm" onClick={addCustom} disabled={!newSize.trim()}>Add</button>
@@ -259,6 +263,14 @@ function Editor({ data, isNew }) {
             <div className="line"><span>{f.is_active ? 'Live on the store' : 'Hidden from the store'}</span><Switch on={f.is_active} onChange={(v) => setF({ ...f, is_active: v })} label="Live on the store" /></div>
             <div className="line line--gap"><span>{f.show_stock ? 'Show how many are left' : 'Hide the stock count'}</span><Switch on={f.show_stock} onChange={(v) => setF({ ...f, show_stock: v })} label="Show remaining stock to customers" /></div>
             <p className="hint">On: shoppers see “Only 3 left in M, no restocking” when a size runs low. Off: they only see whether a size is available or sold out.</p>
+          </section>
+
+          <section className="grp">
+            <h2>Status tag</h2>
+            <label className="lbl">Shown on the card and the product page
+              <select value={f.status} onChange={set('status')}>{[['', 'No tag'], ['new', 'New'], ['selling-fast', 'Selling fast'], ['last-few', 'Last few'], ['restocked', 'Back in stock'], ['limited', 'Limited batch'], ['back-soon', 'Back soon']].map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+            </label>
+            <p className="hint">Use tags that are true today. "Last few" only shows while 5 or fewer pieces really remain, and "Back soon" only on a sold-out piece, so a stale tag hides itself.</p>
           </section>
 
           <section className="grp">

@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import Media from '../components/Media';
-import { GiftRow, ShipBar } from '../components/CartParts';
+import { GiftRow, LookSavings, ShipBar } from '../components/CartParts';
+import CartSuggestions from '../components/CartSuggestions';
 import { Lock, Minus, Plus } from '../components/Icons';
 import { inr } from '../data';
 import { useCart } from '../cart';
@@ -46,12 +47,14 @@ export default function Cart({ onCheckout }) {
               ))}
             </ul>
           )}
+          <CartSuggestions className="sugg--page" />
         </section>
 
         {items.length > 0 && (
           <aside className="cartpg__sum">
             <ShipBar />
             <p className="cart-foot__sub"><span>Subtotal</span><b aria-busy={quoting}>{inr(subtotal)}</b></p>
+            <LookSavings />
             <GiftRow />
             <p className="coupon-note">Use coupon code <b>KHAYAL10</b> for 10% off your first order.</p>
             <button className="btn-block btn-block--lock" disabled={!ready} onClick={onCheckout}><Lock size={14} /> Check out</button>

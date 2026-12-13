@@ -207,6 +207,7 @@ function Detail({ o, reload }) {
             <h2>Deliver to</h2>
             <address className="addr">{addr}</address>
             <button className="btn btn--line btn--sm" onClick={copy}>Copy address</button>
+            {o.gifts?.length > 0 && <p className="hint" role="note"><b>Pack free gift:</b> {o.gifts.join(', ')}</p>}
             {o.is_gift && <p className="hint">Gift order{o.gift_note ? `: “${o.gift_note}”` : '.'}</p>}
           </section>
           <section className="grp">

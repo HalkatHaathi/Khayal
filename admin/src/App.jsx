@@ -9,6 +9,9 @@ import ProductEdit from './pages/ProductEdit';
 import Inventory from './pages/Inventory';
 import Collections from './pages/Collections';
 import CollectionEdit from './pages/CollectionEdit';
+import Lookbook from './pages/Lookbook';
+import LookEdit from './pages/LookEdit';
+import Wheel from './pages/Wheel';
 import Orders from './pages/Orders';
 import Shipments from './pages/Shipments';
 import OrderDetail from './pages/OrderDetail';
@@ -25,12 +28,13 @@ import PageEdit from './pages/PageEdit';
 import Site from './pages/Site';
 import Emails from './pages/Emails';
 import Affiliates from './pages/Affiliates';
+import Drops, { DropEdit } from './pages/Drops';
 import AffiliateEdit from './pages/AffiliateEdit';
 
 const NAV = [
   ['Sales', [['/', 'Overview', Icon.Overview, true], ['/orders', 'Orders', Icon.Bag], ['/shipments', 'Shipments', Icon.Truck], ['/customers', 'Customers', Icon.People]]],
-  ['Catalogue', [['/products', 'Products', Icon.Box], ['/inventory', 'Inventory', Icon.Stock], ['/collections', 'Collections', Icon.Grid]]],
-  ['Marketing', [['/discounts', 'Discounts', Icon.Tag], ['/affiliates', 'Affiliates', Icon.People], ['/messages', 'Messages', Icon.Mail], ['/emails', 'Emails', Icon.Doc], ['/subscribers', 'Subscribers', Icon.People]]],
+  ['Catalogue', [['/products', 'Products', Icon.Box], ['/inventory', 'Inventory', Icon.Stock], ['/collections', 'Collections', Icon.Grid], ['/lookbook', 'Lookbook', Icon.Doc]]],
+  ['Marketing', [['/drops', 'Drops', Icon.Box], ['/discounts', 'Discounts', Icon.Tag], ['/affiliates', 'Affiliates', Icon.People], ['/wheel', 'Spin the wheel', Icon.Tag], ['/messages', 'Messages', Icon.Mail], ['/emails', 'Emails', Icon.Doc], ['/subscribers', 'Subscribers', Icon.People]]],
   ['Storefront', [['/home', 'Home page', Icon.Home], ['/navigation', 'Navigation', Icon.Menu], ['/pages', 'Pages', Icon.Doc], ['/site', 'Site', Icon.Globe]]],
   ['Store', [['/settings', 'Settings', Icon.Cog]]],
 ];
@@ -73,6 +77,11 @@ function Shell() {
             <Route path="/inventory" element={<Inventory />} />
             <Route path="/collections" element={<Collections />} />
             <Route path="/collections/:slug" element={<CollectionEdit />} />
+            <Route path="/lookbook" element={<Lookbook />} />
+            <Route path="/lookbook/:id" element={<LookEdit />} />
+            <Route path="/drops" element={<Drops />} />
+            <Route path="/drops/:id" element={<DropEdit />} />
+            <Route path="/wheel" element={<Wheel />} />
             <Route path="/orders" element={<Orders />} />
             <Route path="/shipments" element={<Shipments />} />
             <Route path="/orders/:id" element={<OrderDetail />} />

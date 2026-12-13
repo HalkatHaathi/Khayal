@@ -2,10 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import Carousel from '../components/Carousel';
 import Media from '../components/Media';
+import LookFigure from '../components/LookFigure';
 import ProductCard from '../components/ProductCard';
-import { ArrowLeft, ArrowRight, Close, Minus, Plus } from '../components/Icons';
+import StatusTag from '../components/StatusTag';
+import { ArrowLeft, ArrowRight, Close, Minus, Plus, WhatsApp } from '../components/Icons';
 import { Panel } from '../components/Drawers';
-import { SIZES } from '../catalog';
+import { bySize } from '../catalog';
+import { tiers } from '../lib/rewards';
 import { useCatalog } from '../store';
 import { inr } from '../data';
 import { useCart } from '../cart';
@@ -21,7 +24,12 @@ const COPY = {
   'Pants': 'A wide, easy trouser with a high waist and a clean line from hip to hem.',
 };
 // shortcut: placeholder garment measurements (inches). Replace with the real chart; per-product charts would need a column in the database.
-const CHART = [['S', 38, 28], ['M', 40, 29], ['L', 42, 30], ['XL', 44, 31], ['XXL', 46, 32]];
+const LETTERS = ['S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL', '5XL', '6XL']; // S = 36 in bust, then +2 inches per size
+const NUMBERS = Array.from({ length: 11 }, (_, i) => 36 + 2 * i); // 36 to 56
+// rows: [size, garment chest, length, same size in the other system]. Garment chest = bust + 2.
+const chartRow = (n) => [n, n + 2, 28 + (n - 36) / 2, LETTERS[(n - 36) / 2]];
+const CHART = LETTERS.map((l, i) => { const [n, c, len] = chartRow(36 + 2 * i); return [l, c, len, String(n)]; });
+const NUM_CHART = NUMBERS.map((n) => { const [, c, len, l] = chartRow(n); return [String(n), c, len, l || '']; });
 const PANTS_CHART = [['28', 28, 40], ['30', 30, 40.5], ['32', 32, 41], ['34', 34, 41.5], ['36', 36, 42]];
 
 /** True on phones: the size guide rises from the bottom there, and slides in from the right on larger screens. */
@@ -32,9 +40,9 @@ function useNarrow() {
   return m;
 }
 
-function SizeGuide({ open, onClose, side, pants, size }) {
+function SizeGuide({ open, onClose, side, pants, size, numeric }) {
   const [unit, setUnit] = useState('in');
-  const rows = pants ? PANTS_CHART : CHART;
+  const rows = pants ? PANTS_CHART : numeric ? NUM_CHART : CHART;
   const heads = pants ? ['Waist', 'Length'] : ['Chest', 'Length'];
   const fmt = (n) => (unit === 'in' ? n : Math.round(n * 2.54));
   return (
@@ -48,8 +56,8 @@ function SizeGuide({ open, onClose, side, pants, size }) {
           {[['in', 'Inches'], ['cm', 'Centimetres']].map(([k, l]) => <button key={k} role="radio" aria-checked={unit === k} className={unit === k ? 'is-on' : ''} onClick={() => setUnit(k)}>{l}</button>)}
         </div>
         <table>
-          <thead><tr><th scope="col">Size</th><th scope="col">{heads[0]}</th><th scope="col">{heads[1]}</th></tr></thead>
-          <tbody>{rows.map(([s, a, b]) => <tr key={s} className={s === size ? 'is-on' : ''}><th scope="row">{s}{s === size && <em>Your size</em>}</th><td className="tnum">{fmt(a)}</td><td className="tnum">{fmt(b)}</td></tr>)}</tbody>
+          <thead><tr><th scope="col">Size</th><th scope="col">{heads[0]}</th><th scope="col">{heads[1]}</th>{!pants && <th scope="col">{numeric ? 'Letter' : 'Number'}</th>}</tr></thead>
+          <tbody>{rows.map(([s, a, b, alt]) => <tr key={s} className={s === size ? 'is-on' : ''}><th scope="row">{s}{s === size && <em>Your size</em>}</th><td className="tnum">{fmt(a)}</td><td className="tnum">{fmt(b)}</td>{!pants && <td className="tnum">{alt || '-'}</td>}</tr>)}</tbody>
         </table>
         <h3>How to measure</h3>
         <ul>
@@ -112,11 +120,14 @@ function SizeRow({ label, hint, values, value, onPick, disabled = () => false, o
 export default function Product({ onAdded, onCheckout }) {
   const { slug } = useParams();
   const cart = useCart();
-  const { catalog, settings } = useCatalog();
+  const { catalog, settings, looks, content } = useCatalog();
+  const wa = content.site.whatsapp.replace(/\D/g, '');
+  const freeShip = tiers(settings).find((t) => t.kind === 'free_shipping');
   const p = catalog.find((x) => x.slug === slug);
   const isKurta = p?.type === 'Kurtas';
   const isPants = p?.type === 'Pants';
-  const sizes = isPants ? WAIST : SIZES;
+  const sizes = p ? Object.keys(p.stock).sort(bySize) : []; // exactly the sizes this piece is stocked in, sold-out ones struck through
+  const numeric = sizes.length > 0 && sizes.every((s) => /^\d+$/.test(s)) && !isPants;
   const has = (s) => p.sizes.includes(s);
 
   const [set, setSet] = useState('Without Pants');
@@ -144,6 +155,7 @@ export default function Product({ onAdded, onCheckout }) {
   const withPants = isKurta && set === 'With Pants';
   const price = p.price + (withPants ? (p.pantsAddon ?? PANTS_ADD) : 0);
   const canBuy = p.inStock && size;
+  const myLooks = looks.filter((l) => l.onProduct && l.items.some((i) => i.product.slug === p.slug));
   const related = catalog.filter((x) => x.type === p.type && x.slug !== p.slug);
   const relatedList = (related.length >= 4 ? related : [...related, ...catalog.filter((x) => x.type !== p.type && x.slug !== p.slug)]).slice(0, 8);
 
@@ -163,6 +175,7 @@ export default function Product({ onAdded, onCheckout }) {
       <div className="pdp__top">
         <Gallery key={p.slug} p={p} />
         <section className="buy" aria-labelledby="buy-title">
+          <StatusTag p={p} className="status--page" />
           {off > 0 && <span className="buy__badge">−{off}%</span>}
           <h1 id="buy-title">{p.name}</h1>
           <p className="buy__price"><span className={p.was ? 'is-sale' : ''}>{p.from ? 'From ' : ''}{inr(price)}</span>{p.was && <s>{inr(p.was + addon)}</s>}</p>
@@ -195,7 +208,10 @@ export default function Product({ onAdded, onCheckout }) {
             <button className="btn-solid" onClick={add} disabled={!canBuy}>Add To Cart</button>
           </div>
           <button className="btn-outline btn-outline--lg buy__now" onClick={buyNow} disabled={!canBuy}>Shop Now</button>
-          <p className="buy__ship">Free shipping on orders of Rs. 15,000 and above</p>
+          {freeShip && <p className="buy__ship">Free shipping on orders of {inr(freeShip.min).replace('.00', '')} and above</p>}
+          {wa && <a className="btn-outline btn-outline--lg buy__wa" target="_blank" rel="noreferrer"
+            href={`https://wa.me/${wa}?text=${encodeURIComponent(`Hi, I have a question about ${p.name}${size ? ` (size ${size})` : ''}: ${window.location.href}`)}`}><WhatsApp size={18} /> Ask us on WhatsApp</a>}
+          {p.pick && <div className="pick"><h2>Why we picked it</h2><p>{p.pick}</p></div>}
 
         </section>
       </div>
@@ -207,6 +223,21 @@ export default function Product({ onAdded, onCheckout }) {
         <Acc title="Wash and care"><p>Dry clean recommended. If washing at home, hand wash cold with a mild detergent, turn inside out and dry in shade. Do not bleach or tumble dry.</p></Acc>
       </div>
 
+      {myLooks.map((l) => (
+        <section key={l.id} className="pdp__look" aria-label={`Complete the look: ${l.title}`}>
+          <h2>Complete the look</h2>
+          <div className="pdp__lookbody">
+            <article className="look"><LookFigure look={l} here={p.slug} /></article>
+            <div>
+              <p className="pdp__lookname">{l.title}</p>
+              {l.caption && <p className="pdp__lookcap">{l.caption}</p>}
+              {l.percent > 0 && l.items.length >= 2 && <p className="pdp__looksave">Buy the whole look and save {l.percent}%.</p>}
+              <div className="pdp__lookgrid">{l.items.filter((i) => i.product.slug !== p.slug).map((i) => <ProductCard key={i.product.id} product={i.product} compact />)}</div>
+            </div>
+          </div>
+        </section>
+      ))}
+
       <section className="related">
         <h2>Related products</h2>
         <Carousel label="Related products">
@@ -214,7 +245,7 @@ export default function Product({ onAdded, onCheckout }) {
         </Carousel>
       </section>
 
-      <SizeGuide open={guide} onClose={() => setGuide(false)} side={narrow ? 'bottom' : 'right'} pants={isPants} size={size} />
+      <SizeGuide open={guide} onClose={() => setGuide(false)} side={narrow ? 'bottom' : 'right'} pants={isPants} size={size} numeric={numeric} />
     </main>
   );
 }

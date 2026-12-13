@@ -3,7 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Close, Lock, Minus, Plus, Search } from './Icons';
 import Media from './Media';
 import { useCart } from '../cart';
-import { GiftRow, ShipBar } from './CartParts';
+import { GiftRow, LookSavings, ShipBar } from './CartParts';
+import CartSuggestions from './CartSuggestions';
 import Carousel from './Carousel';
 import ProductCard from './ProductCard';
 import { inr } from '../data';
@@ -117,7 +118,9 @@ export function SearchOverlay({ open, onClose }) {
 export function CartDrawer({ open, onClose, onCheckout }) {
   const { items, count, subtotal, setQty, remove, ready, quoting } = useCart();
   return (
-    <Panel open={open} onClose={onClose} side="right" label="Cart">
+    <Panel open={open} onClose={onClose} side="right" label="Cart" className={items.length ? 'cartdr cartdr--wide' : 'cartdr'}>
+      {items.length > 0 && <CartSuggestions className="sugg--side" onNavigate={onClose} />}
+      <div className="cartdr__main">
       <p className="coupon">Use coupon code <b>KHAYAL10</b> for 10% off your first order.</p>
       <div className="panel__top panel__top--cart">
         <span className="panel__title panel__title--left">CART&nbsp;&nbsp;({count})</span>
@@ -134,6 +137,7 @@ export function CartDrawer({ open, onClose, onCheckout }) {
         </div>
       ) : (
         <>
+          <div className="cart-top"><ShipBar /></div>
           <ul className="cart-items">
             {items.map((it) => (
               <li key={it.key} className="cart-item">
@@ -152,10 +156,11 @@ export function CartDrawer({ open, onClose, onCheckout }) {
                 </div>
               </li>
             ))}
+            <li><CartSuggestions className="sugg--inline" onNavigate={onClose} /></li>
           </ul>
           <div className="cart-foot">
             <GiftRow />
-            <ShipBar />
+            <LookSavings />
             <p className="cart-foot__sub"><span>Subtotal</span><b aria-busy={quoting}>{inr(subtotal)}</b></p>
             <button className="btn-block btn-block--lock" disabled={!ready} onClick={() => { onClose(); onCheckout(); }}><Lock size={14} /> Check out</button>
             <Link to="/cart" onClick={onClose} className="btn-outline btn-outline--link">View cart</Link>
@@ -163,6 +168,7 @@ export function CartDrawer({ open, onClose, onCheckout }) {
           </div>
         </>
       )}
+      </div>
     </Panel>
   );
 }
