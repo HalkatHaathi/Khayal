@@ -5,6 +5,7 @@ export const isActive = (h, now = Date.now()) => Boolean(h?.on) && !(h.autoLift 
 /** Which pages stay reachable while it is showing. Everything else sends the visitor back to the holding page. */
 export function allowed(pathname, h) {
   if (pathname === '/') return true;                      // the holding page itself
+  if (pathname.startsWith('/drops/') || pathname === '/policies/privacy') return true; // drop pages collect early-access sign-ups, which link to the privacy policy
   if (pathname.startsWith('/account')) return true;       // sign-in stays open so the team can see the real store
   if (h.keepInfo && (pathname === '/about' || pathname === '/contact' || pathname.startsWith('/policies/') || pathname.startsWith('/pages/'))) return true;
   if (h.keepTrack && (pathname === '/track' || pathname.startsWith('/order/'))) return true;

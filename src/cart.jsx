@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useReducer, useRef, useS
 import { supabase } from './lib/supabase';
 import { useAuth } from './auth';
 import { storedRef } from './lib/affiliate';
+import { storedAccess } from './lib/drops';
 
 const KEY = 'khayal-cart';
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
@@ -12,6 +13,7 @@ export const toQuoteItem = (it) => ({
   slug: it.slug, qty: it.qty,
   size: opt(it.opts, 'Kurta Size') || opt(it.opts, 'Waist') || opt(it.opts, 'Size'),
   set: opt(it.opts, 'Set') || null, pants: opt(it.opts, 'Pants Size') || null,
+  access: storedAccess()?.code, // only matters for a piece in an unreleased drop
 });
 
 function reduce(items, a) {
@@ -38,6 +40,8 @@ const ISSUE = {
   sold_out: () => 'Sold out. Remove it to continue.',
   low_stock: (i) => `Only ${i.available} left in this size.`,
   unavailable: () => 'No longer available. Remove it to continue.',
+  locked: () => 'Early access only. Enter your code on the drop page, or remove it.',
+  used_up: () => 'Your early access code has used both its orders. Remove it to continue.',
 };
 
 const Ctx = createContext(null);
@@ -123,7 +127,7 @@ export function CartProvider({ children }) {
       codFee: quote?.cod_fee ?? 0,
       cod: quote?.cod ?? null, // { enabled, fee } straight from shop_settings
       total: quote ? quote.total : localSub,
-      freeShipMin: quote?.free_shipping_min,
+      lookSavings: quote?.looks ?? [], // whole-look discounts the server applied
       couponResult: quote?.coupon ?? null,
       ready: items.length > 0 && Boolean(priced) && !view.some((x) => x.issue) && !(quote?.issues.length),
       add: (item) => dispatch({ type: 'add', item }),

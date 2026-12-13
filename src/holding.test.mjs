@@ -19,7 +19,8 @@ test('shop pages are closed, the holding page and sign-in are open', () => {
 test('info pages and order tracking follow their switches', () => {
   for (const p of ['/about', '/contact', '/policies/shipping', '/pages/anything']) { assert.equal(allowed(p, H), true, p); assert.equal(allowed(p, { ...H, keepInfo: false }), false, p); }
   for (const p of ['/track', '/order/abc']) { assert.equal(allowed(p, H), true, p); assert.equal(allowed(p, { ...H, keepTrack: false }), false, p); }
-  assert.equal(allowed('/aboutx', H), false);                                       // not a prefix trick
+  assert.equal(allowed('/aboutx', H), false);
+  assert.equal(allowed('/drops/puja', H), true); assert.equal(allowed('/policies/privacy', { ...H, keepInfo: false }), true);                                       // not a prefix trick
 });
 test('remaining splits the time and goes null when it is over or invalid', () => {
   const now = Date.parse('2026-12-01T00:00:00Z');

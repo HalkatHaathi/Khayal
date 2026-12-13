@@ -6,6 +6,8 @@ import { ruleOf } from './Collections';
 
 async function load(slug) {
   const products = await supabase.from('products').select('id,name,type,kind,tone,is_active,product_images(url,position)').order('sort', { ascending: false }).then(ok);
+  const cats = (await supabase.from('categories').select('name').then((r) => r.data)) || []; // table exists after migration 0021
+  products.cats = cats.map((c) => c.name);
   if (slug === 'new') return { products, col: null, links: [] };
   const [col, links] = await Promise.all([
     supabase.from('collections').select('*').eq('slug', slug).maybeSingle().then(ok),
@@ -40,7 +42,7 @@ function Editor({ data, isNew }) {
   const [err, setErr] = useState('');
 
   const byId = useMemo(() => new Map(data.products.map((p) => [p.id, p])), [data]);
-  const types = useMemo(() => [...new Set(data.products.map((p) => p.type))].sort(), [data]);
+  const types = useMemo(() => [...new Set([...data.products.cats, ...data.products.map((p) => p.type)])].sort(), [data]);
   const addable = data.products.filter((p) => !ids.includes(p.id) && (!find || `${p.name} ${p.type}`.toLowerCase().includes(find.toLowerCase())));
   const move = (i, d) => setIds((cur) => { const a = [...cur]; [a[i], a[i + d]] = [a[i + d], a[i]]; return a; });
   const imgOf = (p) => [...p.product_images].sort((a, b) => a.position - b.position)[0]?.url;

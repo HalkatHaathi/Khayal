@@ -43,10 +43,13 @@ function Sort({ value, onPick }) {
 
 export default function Collection() {
   const { handle } = useParams();
-  const { collections } = useCatalog();
+  const { collections, looks, catalog } = useCatalog();
   const [sp, setSp] = useSearchParams();
   const [open, setOpen] = useState(false);
-  const col = collections[handle] || { title: handle.replace(/-/g, ' '), items: [] };
+  // no collection with this URL name: fall back to a category whose name slugifies to it ("Co-ord Sets" -> co-ord-sets)
+  const slug = (t) => String(t || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const cat = collections[handle] ? null : catalog.find((p) => slug(p.type) === handle)?.type;
+  const col = collections[handle] || (cat ? { title: cat, items: catalog.filter((p) => p.type === cat) } : { title: handle.replace(/-/g, ' '), items: [] });
   const f = readFilters(sp);
   const shown = useMemo(() => applyFilters(col.items, f), [col, sp]); // eslint-disable-line react-hooks/exhaustive-deps
   const types = [...new Set(col.items.map((x) => x.type))];
@@ -82,6 +85,8 @@ export default function Collection() {
         <Arch />
         <Sort value={f.sort} onPick={setSort} />
       </div>
+
+      {looks.some((l) => l.collection === handle) && <p className="col__look"><Link to={`/lookbook/${handle}`} className="link">Shop the lookbook</Link></p>}
 
       {shown.length ? (
         <>

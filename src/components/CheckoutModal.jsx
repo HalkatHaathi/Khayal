@@ -178,7 +178,7 @@ export default function CheckoutModal({ open, onClose }) {
               <ul className="co__items">
                 {items.map((it) => <li key={it.key}><span>{it.name} × {it.qty}</span><span>{inr(it.price * it.qty)}</span></li>)}
                 <li><span>Subtotal</span><span>{inr(subtotal)}</span></li>
-                {discount > 0 && <li className="co__disc"><span>Coupon {coupon.toUpperCase()}</span><span>− {inr(discount)}</span></li>}
+                {discount > 0 && <li className="co__disc"><span>{cart.lookSavings.length ? 'Whole-look saving' : `Coupon ${coupon.toUpperCase()}`}</span><span>− {inr(discount)}</span></li>}
                 <li><span>Shipping</span><span>{shipping === 0 ? 'Free' : inr(shipping)}</span></li>
                 {codFee > 0 && <li><span>Cash on delivery fee</span><span>{inr(codFee)}</span></li>}
               </ul>

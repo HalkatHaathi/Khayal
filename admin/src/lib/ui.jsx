@@ -43,10 +43,11 @@ export const inr = (n) => 'Rs. ' + Number(n || 0).toLocaleString('en-IN');
 export const when = (iso) => new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 export const slugify = (s) => s.toLowerCase().replace(/&/g, ' and ').replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 export const LOW = 3; // shortcut: one global low-stock line per size; becomes a shop setting if different products need different lines
-export const SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
+export const SIZES = ['S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL', '5XL', '6XL'];
+export const BUST = ['36', '38', '40', '42', '44', '46', '48', '50', '52', '54', '56']; // numeric sizes = bust in inches
 export const WAIST = ['28', '30', '32', '34', '36'];
-const ORDER = [...SIZES, ...WAIST];
-export const bySize = (a, b) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99) || a.localeCompare(b);
+const rank = (s) => (SIZES.includes(s) ? SIZES.indexOf(s) : /^\d+$/.test(s) ? 100 + Number(s) : 999); // letters first, then numbers ascending
+export const bySize = (a, b) => rank(a) - rank(b) || a.localeCompare(b);
 
 /** 'out' | 'low' | 'ok' for a product row with product_sizes[]. */
 export function stockState(sizes) {

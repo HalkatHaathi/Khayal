@@ -370,3 +370,25 @@ a.row:hover, button.row:hover { background: var(--wash); }
 .kpis small { display: block; margin-top: 5px; font-size: 11.5px; color: var(--mute); line-height: 1.4; }
 .payform { background: var(--wash); padding: 16px; margin-bottom: 8px; font-size: 13.5px; line-height: 1.55; } .payform p { margin: 0 0 12px; }
 @media (max-width: 720px) { .kpis, .kpis--3 { grid-template-columns: repeat(2, 1fr); } }
+
+/* lookbook pin placer */
+.lookpin { position: relative; max-width: 360px; margin-top: 12px; }
+.lookpin img { width: 100%; display: block; }
+.lookpin.is-placing { cursor: crosshair; outline: 2px solid var(--ink); }
+.lookpin__pin { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: #fff; color: #111; display: grid; place-items: center; font-size: 11px; box-shadow: 0 0 0 1px #111; pointer-events: none; }
+
+/* wheel slice rows */
+.wrow { align-items: flex-start; flex-wrap: wrap; padding: 16px 0; }
+.wrow__f { flex: 1 1 520px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px 16px; }
+.wrow__t { display: flex; align-items: center; gap: 12px; }
+
+.level { display: grid; grid-template-columns: 1fr 1fr 1.4fr auto; gap: 12px; align-items: end; margin-bottom: 12px; }
+@media (max-width: 720px) { .level { grid-template-columns: 1fr 1fr; } }
+
+/* ---------- every dropdown: our own arrow, with room around it (the browser's sits against the border) ---------- */
+select:not([multiple]):not([size]) {
+  -webkit-appearance: none; appearance: none; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23333' stroke-width='1.5'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important; background-position: right 14px center !important; background-size: 12px 8px !important;
+  padding-right: 40px !important; /* !important: several selects set the background and padding shorthands */
+}

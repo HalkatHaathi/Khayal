@@ -82,7 +82,7 @@ export const moveIn = (arr, i, d) => { const a = [...arr]; [a[i], a[i + d]] = [a
 
 /** Every address an editor is likely to want, for the link suggestions. */
 export function useKnownLinks(collections = [], pages = []) {
-  return ['/', '/cart', '/search', '/track', '/about', '/contact', '/account', ...collections.map((c) => `/collections/${c}`), ...pages.map((p) => `/pages/${p}`), '/policies/shipping', '/policies/returns', '/policies/privacy', '/policies/terms'];
+  return ['/', '/cart', '/search', '/lookbook', '/track', '/about', '/contact', '/account', ...collections.map((c) => `/collections/${c}`), ...pages.map((p) => `/pages/${p}`), '/policies/shipping', '/policies/returns', '/policies/privacy', '/policies/terms'];
 }
 
 /** Load the jsonb document stored under `key`, or the default when nothing is saved yet. */
